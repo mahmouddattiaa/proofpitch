@@ -1,0 +1,242 @@
+{
+  "profile": {
+    "name": "Mahmoud Attia",
+    "role": "Full-Stack & Mobile Software Engineer",
+    "location": "Cairo, Egypt",
+    "timezone": "UTC+2 (EU / US / MENA overlap)",
+    "languages": ["Arabic (Native)", "English (Fluent)"],
+    "min_hourly_usd": 25,
+    "min_fixed_usd": 300,
+    "portfolio_base_url": "https://personal-portfilio-5rn.pages.dev",
+    "upwork_url": "https://www.upwork.com/freelancers/~014f0862c73d6acb2f",
+    "github_url": "https://github.com/mahmouddattiaa",
+    "linkedin_url": "https://www.linkedin.com/in/mahmoud-attia-b372b0352",
+    "certifications": [
+      "Cisco CCNA (2025)",
+      "CompTIA A+ (2025)",
+      "AWS Cloud Practitioner Essentials (2026)"
+    ],
+    "never_claim": [
+      "Senior",
+      "Mostaql",
+      "Faseeh"
+    ]
+  },
+  "tracks": {
+    "mobile_native": {
+      "label": "Cross-Platform Mobile + Native Bridging (Kotlin / Swift / Java)",
+      "keywords": [
+        "flutter",
+        "react native",
+        "kotlin",
+        "swift",
+        "native module",
+        "methodchannel",
+        "vpn",
+        "wireguard",
+        "pos",
+        "sunmi",
+        "bluetooth",
+        "esc/pos",
+        "offline-first",
+        "hive",
+        "sqlite",
+        "inputmethodservice",
+        "android",
+        "ios"
+      ],
+      "pitch_angle": "Cross-platform UI speed combined with custom Kotlin, Swift, or Java native modules, offline-first local storage, and store/hardware deployment."
+    },
+    "fullstack_transactional": {
+      "label": "Full-Stack Web & Transactional Platforms",
+      "keywords": [
+        "next.js",
+        "react",
+        "typescript",
+        "nestjs",
+        "node.js",
+        "express",
+        "laravel",
+        "postgresql",
+        "mongodb",
+        "redis",
+        "stripe",
+        "webhook",
+        "idempotency",
+        "booking",
+        "saas",
+        "mvp",
+        "zatca",
+        "moyasar",
+        "rbac"
+      ],
+      "pitch_angle": "Full-stack MVPs and production platforms built with transactional safety: idempotent payment webhooks, concurrency locks, encrypted PII indexing, and clean API contracts."
+    },
+    "ai_python_automation": {
+      "label": "Production AI Workflows & Python Backend Daemons",
+      "keywords": [
+        "python",
+        "fastapi",
+        "asyncio",
+        "gemini",
+        "llm",
+        "pydantic",
+        "structured output",
+        "telegram bot",
+        "automation",
+        "webhook",
+        "daemon",
+        "sqlite",
+        "aiosqlite",
+        "supabase",
+        "edge function",
+        "arabic"
+      ],
+      "pitch_angle": "Surgical LLM integration inside deterministic Python or edge-function systems: strict Pydantic schemas, cascading model fallbacks, and duplicate-safe async workers."
+    }
+  },
+  "projects": [
+    {
+      "id": "hs-vpn",
+      "name": "HS VPN",
+      "track": "mobile_native",
+      "status": "Commercial app live on Google Play (v2.1.2)",
+      "case_study_url": "https://personal-portfilio-5rn.pages.dev/work/hs-vpn/",
+      "live_url": "https://play.google.com/store/apps/details?id=com.hsvpn.vpn",
+      "tags": ["vpn", "wireguard", "amneziawg", "flutter", "kotlin", "swift", "fastapi", "dpi", "android", "ios"],
+      "stack": ["Flutter", "Kotlin (VpnService)", "Swift (NEPacketTunnelProvider / WireGuardKit)", "AmneziaWG", "Python FastAPI", "Caddy", "Firebase Remote Config"],
+      "one_liner": "Commercial anti-DPI VPN client on Google Play backed by 9 international Linux nodes and native Kotlin/Swift tunnel engines.",
+      "hard_problems_solved": [
+        "Upgraded client and 9 international Linux nodes to AmneziaWG to bypass ISP deep packet inspection (DPI).",
+        "Built a database-free Python FastAPI peer registrar behind Caddy TCP 443 to allocate stateless /32 IPs and prune stale peers.",
+        "Implemented a 3-tier server catalog fallback (Firebase Remote Config -> disk cache -> bundled bootstrap) with handshake-verified UI state."
+      ]
+    },
+    {
+      "id": "quickchargingpos",
+      "name": "QuickChargingPOS",
+      "track": "mobile_native",
+      "status": "Deployed on commercial Sunmi POS terminals in Saudi Arabia",
+      "case_study_url": "https://personal-portfilio-5rn.pages.dev/work/quickchargingpos/",
+      "live_url": null,
+      "tags": ["react native", "java", "pos", "sunmi", "skyband", "hardware", "offline-first", "android", "saudi", "arabic"],
+      "stack": ["React Native", "TypeScript", "Java (NamiPayModule)", "SkyBand SDK", "Sunmi ESC/POS", "AsyncStorage", ".NET API"],
+      "one_liner": "Offline-capable Saudi fuel-station POS app bridging React Native to on-device bank payment kernels and ESC/POS thermal printers.",
+      "hard_problems_solved": [
+        "Authored Java native module (NamiPayModule) constructing SHA-256 HMAC-signed ecr-txn-event Android Intents for sub-second SkyBand terminal handshakes.",
+        "Built an append-only AsyncStorage offline queue with client-generated UUIDs so remote stations operate during internet outages without duplicate syncs.",
+        "Integrated direct ESC/POS bilingual Arabic/English receipt printing on physical Sunmi POS hardware."
+      ]
+    },
+    {
+      "id": "aksira",
+      "name": "Aksira",
+      "track": "mobile_native",
+      "status": "Production Android build (com.aksira.keyboard)",
+      "case_study_url": "https://personal-portfilio-5rn.pages.dev/work/aksira/",
+      "live_url": null,
+      "tags": ["flutter", "kotlin", "android", "ime", "inputmethodservice", "gemini", "supabase", "arabic", "voice", "ai"],
+      "stack": ["Kotlin (InputMethodService)", "Flutter (FlutterEngineCache)", "Supabase Deno Edge Functions", "Gemini 2.5", "Android SpeechRecognizer", "Text-to-Speech"],
+      "one_liner": "System-wide Android AI keyboard embedding a pre-warmed Flutter engine inside a Kotlin InputMethodService for bilingual Arabic/English rewriting and voice dictation.",
+      "hard_problems_solved": [
+        "Hosted a pre-warmed FlutterEngine inside Android InputMethodService, cutting warm keyboard presentation latency to ~30ms (vs 400-800ms cold start).",
+        "Built a bounded SpeechRecognizer restart coordinator (up to 3 restarts per 20s with 800ms cooldown) for reliable hands-free dictation.",
+        "Routed AI rewrites through Supabase Deno Edge Functions with idempotency keys (rid) and a Gemini 2.5 Flash-Lite -> Flash -> Pro fallback cascade."
+      ]
+    },
+    {
+      "id": "medconnect-egypt",
+      "name": "MedConnect Egypt",
+      "track": "fullstack_transactional",
+      "status": "3-app MVP built (38+ UI screens)",
+      "case_study_url": "https://personal-portfilio-5rn.pages.dev/work/medconnect-egypt/",
+      "live_url": null,
+      "tags": ["nestjs", "postgresql", "redis", "react", "react native", "expo", "encryption", "geofencing", "healthcare", "rbac"],
+      "stack": ["NestJS", "PostgreSQL", "TypeORM", "Prisma", "Redis", "React", "React Native Expo", "AES-256-CBC"],
+      "one_liner": "3-application healthcare referral and patient record ecosystem with encrypted National ID blind indexing and geofenced check-ins.",
+      "hard_problems_solved": [
+        "Stored National IDs using AES-256-CBC encryption paired with salted SHA-256 blind indexing for fast O(1) indexed lookups without exposing plaintext.",
+        "Tied referral commission unlocks to Haversine GPS geofence verification at physical clinic check-ins to prevent fraud.",
+        "Delivered admin web portal plus doctor and patient mobile apps across 38+ UI screens with role-based access control."
+      ]
+    },
+    {
+      "id": "stayease",
+      "name": "StayEase",
+      "track": "fullstack_transactional",
+      "status": "Full-stack web platform built (40+ screens)",
+      "case_study_url": "https://personal-portfilio-5rn.pages.dev/work/stayease/",
+      "live_url": null,
+      "tags": ["react", "express", "mongodb", "redis", "stripe", "webhooks", "idempotency", "booking", "geospatial"],
+      "stack": ["React", "Redux Toolkit", "Express", "MongoDB (2dsphere + TTL)", "Redis", "Stripe"],
+      "one_liner": "Hotel booking and host-management platform engineered against checkout race conditions and duplicate Stripe webhook charges.",
+      "hard_problems_solved": [
+        "Implemented 15-minute MongoDB TTL room reservation locks to prevent simultaneous checkout double-bookings.",
+        "Deduplicated Stripe webhook retries using a 24-hour Redis processed-events store keyed by Stripe event ID.",
+        "Added 5-minute Redis regional search caching and MongoDB 2dsphere geospatial queries for sub-200ms repeat searches."
+      ]
+    },
+    {
+      "id": "classroom-sentinel",
+      "name": "Classroom Sentinel",
+      "track": "ai_python_automation",
+      "status": "Self-hosted 24/7 production daemon",
+      "case_study_url": "https://personal-portfilio-5rn.pages.dev/work/classroom-sentinel/",
+      "live_url": null,
+      "tags": ["python", "asyncio", "sqlite", "aiosqlite", "gemini", "pydantic", "telegram", "oauth", "automation", "arabic"],
+      "stack": ["Python asyncio", "aiosqlite", "SQLite", "Google Classroom API", "Google Gemini", "Pydantic", "Telegram Bot API"],
+      "one_liner": "Self-hosted 24/7 async Python daemon polling multi-account Google Classroom feeds for bilingual deadlines with duplicate-safe Telegram alerts.",
+      "hard_problems_solved": [
+        "Combined deterministic API date parsing with Pydantic schema-constrained Gemini extraction only for unstructured Arabic/English announcements.",
+        "Persisted alert_24h_sent and alert_2h_sent state in SQLite so daemon restarts or poll retries never send duplicate Telegram reminders.",
+        "Managed headless OAuth2 token refresh across multiple Google identities on a Linux server."
+      ]
+    },
+    {
+      "id": "qiraaty",
+      "name": "Qiraaty",
+      "track": "fullstack_transactional",
+      "status": "Contracted milestones delivered on live Saudi EdTech platform",
+      "case_study_url": null,
+      "live_url": null,
+      "tags": ["laravel", "php", "mysql", "webhooks", "hmac", "daily.co", "moyasar", "zatca", "gemini", "saudi", "arabic"],
+      "stack": ["Laravel 10", "PHP 8.1", "MySQL 8", "Daily.co Webhooks", "Moyasar", "ZATCA e-invoicing", "Google Gemini"],
+      "one_liner": "Contracted engineering on a live Saudi B2B2C EdTech platform covering HMAC-verified attendance webhooks, Moyasar/ZATCA billing, and JSON-schema AI diagnosis.",
+      "hard_problems_solved": [
+        "Migrated live classes to Daily.co with HMAC-SHA256 webhook verification and queued idempotent background jobs across concurrent PHP-FPM workers.",
+        "Built JSON-schema Gemini reading diagnosis workflows with 3-tier fallback and idempotency keys to replace paper tests.",
+        "Integrated Moyasar payments and ZATCA e-invoicing compliance on Laravel 10 / MySQL 8."
+      ]
+    },
+    {
+      "id": "focus-ritual",
+      "name": "Focus Ritual",
+      "track": "ai_python_automation",
+      "status": "Deployed full-stack study platform",
+      "case_study_url": null,
+      "live_url": null,
+      "tags": ["react", "express", "mongodb", "gemini", "pdf", "socket.io", "sm-2", "gcs", "ai"],
+      "stack": ["React 18", "Express 5", "MongoDB", "Socket.io", "Google Cloud Storage", "Gemini 1.5 Pro", "SM-2 Algorithm"],
+      "one_liner": "Full-stack React and Express study platform pairing Gemini 1.5 Pro PDF-to-flashcard extraction with deterministic SM-2 spaced repetition and Socket.io rooms.",
+      "hard_problems_solved": [
+        "Used Gemini 1.5 Pro for unstructured PDF-to-flashcard extraction while keeping SM-2 spaced-repetition scheduling purely deterministic.",
+        "Built idempotent midnight habit-reset logic comparing lastCompleted dates so double-firing or restarts never corrupt streaks."
+      ]
+    },
+    {
+      "id": "fitforge",
+      "name": "FitForge",
+      "track": "mobile_native",
+      "status": "Built and deployed cross-platform Flutter app",
+      "case_study_url": null,
+      "live_url": null,
+      "tags": ["flutter", "riverpod", "hive", "offline-first", "node.js", "express", "mongodb", "mobile"],
+      "stack": ["Flutter", "Riverpod", "Hive", "Node.js", "Express", "MongoDB"],
+      "one_liner": "Offline-first Flutter training app using Hive local persistence, deterministic periodization logic, and conflict-free cloud sync.",
+      "hard_problems_solved": [
+        "Kept active workout sessions in local Hive storage with reconnect reconciliation treating locally logged sets as ground truth.",
+        "Implemented a deterministic rule-based periodization engine (MEV/MAV/MRV volume landmarks) for reproducible programming."
+      ]
+    }
+  ]
+}

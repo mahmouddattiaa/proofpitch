@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-57px)]">
+  <!-- Left Sidebar: Tracked Jobs -->
+  <aside class="lg:col-span-4 xl:col-span-3 border-r border-slate-800 bg-slate-900/40 flex flex-col">
+    <div class="p-3 border-b border-slate-800 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tracker Queue</span>
+        <button hx-get="/partials/job/new" hx-target="#workspace-pane" hx-swap="innerHTML"
+                class="px-2.5 py-1 text-xs font-medium rounded-md bg-emerald-600 hover:bg-emerald-500 text-white">
+          + Paste New Job
+        </button>
+      </div>
+      <div class="grid grid-cols-4 gap-1 text-[11px] font-medium">
+        {% for fkey, flabel in [("all", "All"), ("open", "Open"), ("applied", "Applied"), ("dismissed", "Archive")] %}
+        <button hx-get="/partials/jobs?filter_by={{ fkey }}" hx-target="#job-list" hx-swap="innerHTML"
+                onclick="this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('bg-slate-700','text-white'));this.classList.add('bg-slate-700','text-white')"
+                class="py-1 rounded text-center {{ 'bg-slate-700 text-white' if filter_by == fkey else 'bg-slate-900 text-slate-400 hover:text-slate-200' }}">
+          {{ flabel }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="job-list"
+         hx-get="/partials/jobs?filter_by={{ filter_by }}"
+         hx-trigger="jobsUpdated from:body"
+         hx-swap="innerHTML"
+         class="flex-1 overflow-y-auto divide-y divide-slate-800/70">
+      {% include "partials/job_list.html" %}
+    </div>
+  </aside>
+
+  <!-- Right Main Workspace -->
+  <section id="workspace-pane" class="lg:col-span-8 xl:col-span-9 p-4 md:p-6 overflow-y-auto">
+    {% include "partials/workspace.html" %}
+  </section>
+</div>
+{% endblock %}

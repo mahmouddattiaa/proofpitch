@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProofPitch — Proof-Grounded Proposal Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator { display: inline-flex; }
+    .htmx-request.htmx-indicator { display: inline-flex; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 font-bold text-sm border border-emerald-500/30">PP</span>
+          <div>
+            <h1 class="text-sm font-semibold tracking-tight text-white">ProofPitch</h1>
+            <p class="text-[11px] text-slate-400">Proof-grounded proposal studio · Synced to <code class="text-slate-300">tracker.db</code> & <code class="text-slate-300">LEDGER.md</code></p>
+          </div>
+        </div>
+        <nav class="flex items-center gap-1 text-xs font-medium">
+          <a href="/" class="px-3 py-1.5 rounded-md {{ 'bg-slate-800 text-white' if active_nav == 'studio' else 'text-slate-400 hover:text-white' }}">Studio</a>
+          <a href="/proof" class="px-3 py-1.5 rounded-md {{ 'bg-slate-800 text-white' if active_nav == 'proof' else 'text-slate-400 hover:text-white' }}">Proof Explorer</a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="api-status-container">
+          {% include "partials/api_status_badge.html" %}
+        </div>
+        <details class="relative">
+          <summary class="cursor-pointer list-none text-xs px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200">
+            Session Key
+          </summary>
+          <form hx-post="/session/api-key" hx-target="#api-status-container" hx-swap="innerHTML"
+                class="absolute right-0 mt-2 w-80 p-3 rounded-lg bg-slate-900 border border-slate-700 shadow-xl z-40 space-y-2">
+            <label class="block text-xs text-slate-300 font-medium">Session Gemini API Key (memory only)</label>
+            <input type="password" name="gemini_api_key" placeholder="AIza..."
+                   class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">Never saved to disk.</span>
+              <button type="submit" class="px-3 py-1 text-xs font-medium rounded bg-emerald-600 hover:bg-emerald-500 text-white">Apply</button>
+            </div>
+          </form>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    function copyTextFromId(elementId, buttonEl) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = el.value !== undefined ? el.value : el.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        if (!buttonEl) return;
+        const orig = buttonEl.innerText;
+        buttonEl.innerText = "Copied!";
+        setTimeout(() => { buttonEl.innerText = orig; }, 1400);
+      });
+    }
+
+    async function copyPromptPack(buttonEl) {
+      const form = document.getElementById("job-form");
+      if (!form) return;
+      const data = new FormData(form);
+      const orig = buttonEl.innerText;
+      buttonEl.innerText = "Building...";
+      try {
+        const res = await fetch("/prompt-pack", { method: "POST", body: data });
+        const json = await res.json();
+        await navigator.clipboard.writeText(json.prompt_pack || "");
+        buttonEl.innerText = "Prompt Pack Copied!";
+      } catch (err) {
+        buttonEl.innerText = "Copy Failed";
+      }
+      setTimeout(() => { buttonEl.innerText = orig; }, 1600);
+    }
+
+    function selectMode(modeValue) {
+      const hidden = document.getElementById("mode-input");
+      if (hidden) hidden.value = modeValue;
+      document.querySelectorAll("[data-mode-btn]").forEach((btn) => {
+        const active = btn.dataset.modeBtn === modeValue;
+        btn.classList.toggle("bg-emerald-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("border-emerald-500", active);
+        btn.classList.toggle("bg-slate-900", !active);
+        btn.classList.toggle("text-slate-300", !active);
+        btn.classList.toggle("border-slate-700", !active);
+      });
+    }
+  </script>
+</body>
+</html>

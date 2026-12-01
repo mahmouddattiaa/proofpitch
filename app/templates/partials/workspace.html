@@ -1,0 +1,152 @@
+<div class="space-y-5">
+  {% if status_banner %}
+  <div class="px-4 py-2.5 rounded-lg bg-emerald-950/60 border border-emerald-700/60 text-emerald-300 text-xs flex items-center justify-between">
+    <span>{{ status_banner }}</span>
+    <span class="text-[11px] text-emerald-400">Synced</span>
+  </div>
+  {% endif %}
+
+  <!-- Job Input & Mode Form -->
+  <form id="job-form" hx-post="/generate" hx-target="#proposal-output" hx-swap="innerHTML" class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 md:p-5 space-y-4">
+    <input type="hidden" name="job_id" value="{{ job.id or '' }}" />
+    <input type="hidden" id="mode-input" name="mode" value="{{ job.mode or 'detailed' }}" />
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base font-semibold text-white">
+          {% if job.id %}Job #{{ job.id }} — {{ job.title }}{% else %}New Upwork Job Draft{% endif %}
+        </h2>
+        {% if job.upwork_url %}
+        <a href="{{ job.upwork_url }}" target="_blank" class="text-xs text-sky-400 hover:underline break-all">{{ job.upwork_url }}</a>
+        {% endif %}
+      </div>
+
+      {% if job.id %}
+      <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-200 border border-slate-700">
+        Status: {{ job.status }}{% if job.score is not none %} · Score {{ "%.1f"|format(job.score) }}{% endif %}
+      </span>
+      {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+      <div class="md:col-span-6">
+        <label class="block text-[11px] font-medium text-slate-400 mb-1">Job Title</label>
+        <input type="text" name="title" required value="{{ job.title }}"
+               placeholder="e.g. Flutter + Kotlin BLE Integration Engineer"
+               class="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div class="md:col-span-3">
+        <label class="block text-[11px] font-medium text-slate-400 mb-1">Budget / Rate</label>
+        <input type="text" name="budget" value="{{ job.budget or '' }}"
+               placeholder="$1,500 fixed or $35/hr"
+               class="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div class="md:col-span-3">
+        <label class="block text-[11px] font-medium text-slate-400 mb-1">Track</label>
+        <select name="track" class="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500">
+          {% for tval, tlabel in [("fullstack_transactional", "Full-Stack Web"), ("mobile_native", "Mobile + Native"), ("ai_python_automation", "AI / Python Auto"), ("other", "Other")] %}
+          <option value="{{ tval }}" {{ 'selected' if job.track == tval else '' }}>{{ tlabel }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-[11px] font-medium text-slate-400 mb-1">Upwork Job URL</label>
+      <input type="url" name="upwork_url" value="{{ job.upwork_url or '' }}"
+             placeholder="https://www.upwork.com/jobs/..."
+             class="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+    </div>
+
+    <div>
+      <label class="block text-[11px] font-medium text-slate-400 mb-1">Full Job Description</label>
+      <textarea name="job_description" required rows="6"
+                placeholder="Paste the complete Upwork job description here so the engine can extract explicit requirements and technical risks..."
+                class="w-full p-3 text-xs leading-relaxed rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">{{ job.job_description or '' }}</textarea>
+    </div>
+
+    <div>
+      <label class="block text-[11px] font-medium text-slate-400 mb-1">Screening Questions (one per line, optional)</label>
+      <textarea name="screening_questions" rows="2"
+                placeholder="Have you built Stripe webhook handlers before?&#10;What is your architecture approach?"
+                class="w-full p-2.5 text-xs rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">{{ (job.screening_questions_list or [])|join('\n') }}</textarea>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] text-slate-400 mr-1">Depth Mode:</span>
+        {% set active_mode = job.mode or 'detailed' %}
+        {% for mval, mlabel in [("detailed", "Detailed Technical"), ("concise", "Concise Hook"), ("architecture", "Architecture & Milestones")] %}
+        <button type="button" data-mode-btn="{{ mval }}" onclick="selectMode('{{ mval }}')"
+                class="px-2.5 py-1.5 text-xs rounded-md border transition-colors {{ 'bg-emerald-600 text-white border-emerald-500' if active_mode == mval else 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500' }}">
+          {{ mlabel }}
+        </button>
+        {% endfor %}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="copyPromptPack(this)"
+                class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          Copy Prompt Pack
+        </button>
+        <button type="submit"
+                class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm">
+          <span>Generate Proposal</span>
+          <span class="htmx-indicator h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <!-- Quick Funnel Status Updater for Existing DB Jobs -->
+  {% if job.id %}
+  <form hx-post="/jobs/{{ job.id }}/status" hx-target="#workspace-pane" hx-swap="innerHTML"
+        class="rounded-xl border border-slate-800 bg-slate-900/30 p-3.5 flex flex-wrap items-end gap-3">
+    <div>
+      <label class="block text-[11px] text-slate-400 mb-1">Funnel Status</label>
+      <select name="status" class="px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+        {% for s in ["shortlisted", "prospect", "applied", "viewed", "replied", "interview", "hired", "rejected", "skipped"] %}
+        <option value="{{ s }}" {{ 'selected' if job.status == s else '' }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-[11px] text-slate-400 mb-1">Connects</label>
+      <input type="number" name="connects_cost" min="0" value="{{ job.connects_cost or 0 }}"
+             class="w-24 px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+    </div>
+    <div class="flex-1 min-w-[200px]">
+      <label class="block text-[11px] text-slate-400 mb-1">Notes</label>
+      <input type="text" name="notes" value="{{ job.notes or '' }}"
+             class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+    </div>
+    <button type="submit" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700">
+      Update Status & Sync Ledger
+    </button>
+  </form>
+  {% endif %}
+
+  <!-- Output Zone -->
+  <div id="proposal-output">
+    {% if job.proposal_text or job.deconstruction %}
+      {% set deconstruction = job.deconstruction %}
+      {% set draft = job.draft %}
+      {% set proposal_text = job.proposal_text or '' %}
+      {% set mode = job.mode or 'detailed' %}
+      {% set job_id = job.id %}
+      {% set error_message = None %}
+      {% set prompt_pack = None %}
+      {% set retrieved_proof = [] %}
+      {% set model_used = '' %}
+      {% set repaired = False %}
+      {% set deconstruction_json = '' %}
+      {% set draft_json = '' %}
+      {% set matched_projects_csv = (job.matched_projects_list or [])|join(',') %}
+      {% include "partials/proposal_result.html" %}
+    {% else %}
+    <div class="rounded-xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-500">
+      Paste the job description above and click <strong class="text-slate-300">Generate Proposal</strong> (or <strong class="text-slate-300">Copy Prompt Pack</strong> for offline use).
+    </div>
+    {% endif %}
+  </div>
+</div>

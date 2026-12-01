@@ -1,0 +1,32 @@
+{% if lint_report %}
+<div class="rounded-lg border p-3 space-y-2 {{ 'border-emerald-700/60 bg-emerald-950/30' if lint_report.passed and not lint_report.warnings else ('border-red-700/60 bg-red-950/30' if not lint_report.passed else 'border-amber-700/60 bg-amber-950/30') }}">
+  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex items-center gap-2 font-medium">
+      {% if not lint_report.passed %}
+      <span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40">BLOCKED ({{ lint_report.errors|length }} error{{ '' if lint_report.errors|length == 1 else 's' }})</span>
+      {% elif lint_report.warnings %}
+      <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">PASS WITH {{ lint_report.warnings|length }} WARNING{{ '' if lint_report.warnings|length == 1 else 'S' }}</span>
+      {% else %}
+      <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">HONESTY & ANTI-SLOP PASS</span>
+      {% endif %}
+      <span class="text-slate-300">{{ lint_report.word_count }} words (main body)</span>
+    </div>
+  </div>
+
+  {% if lint_report.errors %}
+  <ul class="space-y-1 text-xs text-red-300">
+    {% for err in lint_report.errors %}
+    <li><strong>[{{ err.code }}]</strong> {{ err.message }}{% if err.match %} (<code class="text-red-200">{{ err.match }}</code>){% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if lint_report.warnings %}
+  <ul class="space-y-1 text-xs text-amber-300">
+    {% for warn in lint_report.warnings %}
+    <li><strong>[{{ warn.code }}]</strong> {{ warn.message }}{% if warn.match %} (<code class="text-amber-200">{{ warn.match }}</code>){% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endif %}

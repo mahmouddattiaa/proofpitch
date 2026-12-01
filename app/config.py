@@ -1,0 +1,60 @@
+"""Configuration and standalone path resolution for ProofPitch."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+APP_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = APP_DIR.parent
+
+load_dotenv(PROJECT_ROOT / ".env", override=False)
+
+
+def _path_from_env(var_name: str, default: Path) -> Path:
+    raw = os.getenv(var_name, "").strip()
+    return Path(raw).expanduser() if raw else default
+
+
+def _optional_path_from_env(var_name: str, default: Path | None = None) -> Path | None:
+    raw = os.getenv(var_name, "").strip()
+    if raw:
+        return Path(raw).expanduser()
+    return default
+
+
+TRACKER_DB_PATH = _path_from_env("TRACKER_DB_PATH", PROJECT_ROOT / "data" / "tracker.db")
+LEDGER_PATH = _path_from_env("LEDGER_PATH", PROJECT_ROOT / "data" / "LEDGER.md")
+PORTFOLIO_JSON_PATH = _path_from_env(
+    "PORTFOLIO_JSON_PATH", PROJECT_ROOT / "config" / "portfolio.json"
+)
+PROPOSAL_RULES_PATH = _path_from_env(
+    "PROPOSAL_RULES_PATH", PROJECT_ROOT / "config" / "proposal_rules.md"
+)
+PROOF_CHUNKS_PATH = _path_from_env(
+    "PROOF_CHUNKS_PATH", PROJECT_ROOT / "data" / "proof_chunks.json"
+)
+COMPLETE_MD_PATH: Path | None = _optional_path_from_env("COMPLETE_MD_PATH", default=None)
+
+DEFAULT_GEMINI_MODEL = (
+    os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+)
+DEFAULT_GEMINI_FALLBACK_MODEL = (
+    os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite").strip() or "gemini-3.1-flash-lite"
+)
+_raw_fallbacks = os.getenv(
+    "GEMINI_FALLBACK_MODELS",
+    "gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash",
+)
+DEFAULT_GEMINI_FALLBACK_MODELS: list[str] = [
+    m.strip() for m in _raw_fallbacks.split(",") if m.strip()
+]
+
+
+def get_gemini_api_key(override: str | None = None) -> str:
+    """Return the effective Gemini API key from explicit override or environment."""
+    if override and override.strip():
+        return override.strip()
+    return os.getenv("GEMINI_API_KEY", "").strip()

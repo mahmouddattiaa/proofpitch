@@ -1,0 +1,179 @@
+<div class="space-y-4">
+  {% if error_message %}
+  <div class="p-4 rounded-xl border border-amber-700/60 bg-amber-950/30 space-y-3">
+    <div class="text-xs font-medium text-amber-300">{{ error_message }}</div>
+    {% if prompt_pack %}
+    <details open class="space-y-2">
+      <summary class="cursor-pointer text-xs font-semibold text-white">Grounded Prompt Pack (Ready to Copy)</summary>
+      <textarea id="fallback-prompt-pack" rows="10" readonly
+                class="w-full p-3 text-xs font-mono rounded-lg bg-slate-950 border border-slate-800 text-slate-200">{{ prompt_pack }}</textarea>
+      <button type="button" onclick="copyTextFromId('fallback-prompt-pack', this)"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700">
+        Copy Prompt Pack
+      </button>
+    </details>
+    {% endif %}
+  </div>
+  {% else %}
+
+  {% if model_used %}
+  <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+    <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Model: {{ model_used }}</span>
+    {% if repaired %}
+    <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">Auto-repaired via Linter</span>
+    {% endif %}
+    {% if retrieved_proof %}
+    <span>Proof used:
+      {% for r in retrieved_proof %}
+      <code class="text-emerald-300">{{ r.chunk.id }}</code>{% if not loop.last %}, {% endif %}
+      {% endfor %}
+    </span>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if deconstruction %}
+  <details open class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+    <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wider text-slate-300">
+      Stage 1: Job Deconstruction ({{ deconstruction.recommended_track }} · {{ deconstruction.recommended_mode }})
+    </summary>
+    <p class="text-xs text-slate-200">{{ deconstruction.core_goal }}</p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <div class="space-y-1">
+        <p class="font-semibold text-slate-400">Explicit Requirements</p>
+        <ul class="list-disc pl-4 text-slate-300 space-y-0.5">
+          {% for req in deconstruction.explicit_requirements %}
+          <li>{{ req }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="space-y-1">
+        <p class="font-semibold text-amber-400">Implicit Technical Risks</p>
+        <ul class="list-disc pl-4 text-slate-300 space-y-0.5">
+          {% for risk in deconstruction.implicit_technical_risks %}
+          <li>{{ risk }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% if deconstruction.detected_stack or deconstruction.red_flags %}
+    <div class="flex flex-wrap gap-1.5 pt-1">
+      {% for st in deconstruction.detected_stack %}
+      <span class="px-2 py-0.5 text-[11px] rounded bg-slate-950 border border-slate-800 text-sky-300">{{ st }}</span>
+      {% endfor %}
+      {% for rf in deconstruction.red_flags %}
+      <span class="px-2 py-0.5 text-[11px] rounded bg-red-950/60 border border-red-800/60 text-red-300">Flag: {{ rf }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </details>
+  {% endif %}
+
+  {% if draft and draft.requirement_plan %}
+  <details class="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-2">
+    <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wider text-slate-300">
+      Requirement-by-Requirement Mapping ({{ draft.requirement_plan|length }} items)
+    </summary>
+    <div class="space-y-2 text-xs">
+      {% for item in draft.requirement_plan %}
+      <div class="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800/80">
+        <div class="font-medium text-white">{{ item.requirement }}
+          {% if item.proof_project_id %}<span class="text-[11px] text-emerald-400">[{{ item.proof_project_id }}]</span>{% endif %}
+        </div>
+        <div class="text-slate-300 mt-1">{{ item.approach }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+
+  <form hx-post="/save" hx-target="#workspace-pane" hx-swap="innerHTML" class="space-y-3">
+    <input type="hidden" name="job_id" value="{{ job_id or '' }}" />
+    <input type="hidden" name="deconstruction_json" value="{{ deconstruction_json or '' }}" />
+    <input type="hidden" name="draft_json" value="{{ draft_json or '' }}" />
+    <input type="hidden" name="matched_projects" value="{{ matched_projects_csv or '' }}" />
+    <input type="hidden" name="mode" value="{{ mode or 'detailed' }}" />
+
+    <!-- Sync current job metadata from top form before submitting -->
+    <script>
+      (function () {
+        const src = document.getElementById("job-form");
+        const dst = document.currentScript.closest("form");
+        if (!src || !dst) return;
+        dst.addEventListener("htmx:configRequest", function (evt) {
+          ["upwork_url", "title", "budget", "track", "job_description", "screening_questions", "mode"].forEach((name) => {
+            const el = src.querySelector(`[name="${name}"]`);
+            if (el) evt.detail.parameters[name] = el.value;
+          });
+        });
+      })();
+    </script>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <label for="proposal-editor" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+        Editable Proposal & Screening Answers
+      </label>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="copyTextFromId('proposal-editor', this)"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700">
+          Copy Proposal
+        </button>
+        <button type="submit"
+                class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">
+          Save to DB & Ledger
+        </button>
+      </div>
+    </div>
+
+    <div id="lint-report-box">
+      {% include "partials/lint_report.html" %}
+    </div>
+
+    <textarea id="proposal-editor"
+              name="proposal_text"
+              rows="16"
+              hx-post="/lint"
+              hx-trigger="keyup changed delay:450ms"
+              hx-target="#lint-report-box"
+              hx-include="[name='mode']"
+              class="w-full p-3.5 text-sm leading-relaxed rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">{{ proposal_text }}</textarea>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1">
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Status on Save</label>
+        <select name="status" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-900 border border-slate-700 text-white">
+          {% for s in ["shortlisted", "prospect", "applied", "viewed", "replied", "interview", "hired", "rejected", "skipped"] %}
+          <option value="{{ s }}" {{ 'selected' if (draft and s == 'shortlisted') else '' }}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Connects Cost</label>
+        <input type="number" name="connects_cost" min="0" value="0"
+               class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-900 border border-slate-700 text-white" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Tracker Notes (optional)</label>
+        <input type="text" name="notes" placeholder="Reason, client signal, or pitch angle"
+               class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-900 border border-slate-700 text-white" />
+      </div>
+    </div>
+  </form>
+
+  {% if draft and draft.screening_answers %}
+  <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Individual Screening Answer Copies</h3>
+    {% for qa in draft.screening_answers %}
+    <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-xs font-medium text-sky-300">{{ qa.question }}</p>
+        <button type="button" onclick="copyTextFromId('qa-{{ loop.index }}', this)"
+                class="shrink-0 px-2 py-1 text-[11px] rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Copy</button>
+      </div>
+      <p id="qa-{{ loop.index }}" class="text-xs text-slate-200 whitespace-pre-line">{{ qa.answer }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
