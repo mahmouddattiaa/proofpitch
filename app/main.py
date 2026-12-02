@@ -12,7 +12,9 @@ from fastapi.templating import Jinja2Templates
 
 from app import db
 from app.config import (
+    ALLOWED_GEMINI_MODEL_IDS,
     APP_DIR,
+    AVAILABLE_GEMINI_MODELS,
     LEDGER_PATH,
     PORTFOLIO_JSON_PATH,
     PROOF_CHUNKS_PATH,
@@ -32,8 +34,18 @@ from app.schemas import JobDeconstruction, JobInput, ProposalDraft
 app = FastAPI(title="ProofPitch — Proof-Grounded Proposal Studio")
 templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
 
-# Optional in-memory override set from the UI header (never written to disk).
-_SESSION_STATE: dict[str, str] = {"gemini_api_key": ""}
+# Optional in-memory override set from the UI header/toolbar (never written to disk).
+_SESSION_STATE: dict[str, str] = {"gemini_api_key": "", "selected_model": "auto"}
+
+
+def _effective_selected_model(requested: str | None = None) -> str:
+    if requested is not None:
+        cleaned = requested.strip()
+        if cleaned in ALLOWED_GEMINI_MODEL_IDS:
+            _SESSION_STATE["selected_model"] = cleaned
+            return cleaned
+    cur = _SESSION_STATE.get("selected_model", "auto")
+    return cur if cur in ALLOWED_GEMINI_MODEL_IDS else "auto"
 
 
 def _get_db_path(request: Request) -> Path:
@@ -116,6 +128,8 @@ def studio_home(request: Request, job_id: int | None = None, filter_by: str = "a
             "lint_report": lint_report,
             "api_configured": api_configured,
             "ledger_path": str(_get_ledger_path(request)),
+            "available_models": AVAILABLE_GEMINI_MODELS,
+            "selected_model": _effective_selected_model(),
         },
     )
 
@@ -154,7 +168,13 @@ def partial_job_new(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "partials/workspace.html",
-        {"job": _new_job_dict(), "lint_report": None, "status_banner": None},
+        {
+            "job": _new_job_dict(),
+            "lint_report": None,
+            "status_banner": None,
+            "available_models": AVAILABLE_GEMINI_MODELS,
+            "selected_model": _effective_selected_model(),
+        },
     )
 
 
@@ -168,7 +188,13 @@ def partial_job_detail(request: Request, job_id: int) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "partials/workspace.html",
-        {"job": job, "lint_report": lint_report, "status_banner": None},
+        {
+            "job": job,
+            "lint_report": lint_report,
+            "status_banner": None,
+            "available_models": AVAILABLE_GEMINI_MODELS,
+            "selected_model": _effective_selected_model(),
+        },
     )
 
 
@@ -183,11 +209,13 @@ def generate_proposal_route(
     job_description: str = Form(...),
     screening_questions: str = Form(""),
     mode: str = Form("detailed"),
+    model: str = Form("auto"),
 ) -> HTMLResponse:
     """Run Stage 1 Deconstructor -> Retriever -> Stage 2 Proposal Drafter -> Linter."""
     parsed_job_id = int(job_id) if job_id.strip().isdigit() else None
     questions = _parse_questions(screening_questions)
     valid_mode = mode if mode in ("concise", "detailed", "architecture") else "detailed"
+    chosen_model = _effective_selected_model(model)
 
     job_input = JobInput(
         job_id=parsed_job_id,
@@ -208,6 +236,7 @@ def generate_proposal_route(
             job=job_input,
             proof_index=proof_index,
             api_key_override=_effective_api_key(),
+            selected_model=chosen_model,
             client_override=client_override,
         )
     except ValueError as exc:
@@ -226,6 +255,7 @@ def generate_proposal_route(
                 "mode": valid_mode,
                 "job_id": parsed_job_id,
                 "model_used": "",
+                "fallback_used": False,
                 "repaired": False,
             },
         )
@@ -245,6 +275,7 @@ def generate_proposal_route(
                 "mode": valid_mode,
                 "job_id": parsed_job_id,
                 "model_used": "",
+                "fallback_used": False,
                 "repaired": False,
             },
         )
@@ -278,6 +309,7 @@ def generate_proposal_route(
             "mode": valid_mode,
             "job_id": parsed_job_id,
             "model_used": result.model_used,
+            "fallback_used": result.fallback_used,
             "repaired": result.repaired,
             "deconstruction_json": decon_json,
             "draft_json": draft_json,
@@ -384,6 +416,8 @@ def save_route(
             "job": saved_job,
             "lint_report": lint_report,
             "status_banner": f"Saved Job #{saved_id} to tracker.db and synced LEDGER.md.",
+            "available_models": AVAILABLE_GEMINI_MODELS,
+            "selected_model": _effective_selected_model(),
         },
     )
     response.headers["HX-Trigger"] = "jobsUpdated"
@@ -419,6 +453,8 @@ def update_status_route(
             "job": updated,
             "lint_report": lint_report,
             "status_banner": f"Updated #{job_id} -> `{status}` ({updated['connects_cost']} Connects) & synced LEDGER.md.",
+            "available_models": AVAILABLE_GEMINI_MODELS,
+            "selected_model": _effective_selected_model(),
         },
     )
     response.headers["HX-Trigger"] = "jobsUpdated"

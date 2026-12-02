@@ -86,6 +86,24 @@ class JobDeconstruction(BaseModel):
         default_factory=list,
         description="Languages, frameworks, APIs, databases, or hardware mentioned or implied.",
     )
+    client_persona: Literal["technical_lead", "non_technical_founder", "agency_pm", "unknown"] = (
+        Field(
+            default="unknown",
+            description="Likely reader profile to calibrate vocabulary depth vs outcome focus.",
+        )
+    )
+    preview_hook_angle: str = Field(
+        default="",
+        description="Sharpest <=200-character opening pattern-interrupt bottleneck observation.",
+    )
+    poc_offer: str = Field(
+        default="",
+        description="Low-risk micro-PoC offer (e.g. 60-90s Loom walkthrough, Day-1 vertical slice, or architecture sketch).",
+    )
+    likely_objection: str = Field(
+        default="",
+        description="Primary hesitation the client may have (store review, latency, legacy migration, timeline).",
+    )
     recommended_track: TrackType = "other"
     recommended_mode: ModeType = "detailed"
     screening_questions_detected: list[str] = Field(default_factory=list)
@@ -110,7 +128,11 @@ class ScreeningAnswer(BaseModel):
 class ProposalDraft(BaseModel):
     """Structured proposal draft produced by Gemini Stage 2."""
 
-    hook: str = Field(description="First 2 lines visible in Upwork preview; addresses bottleneck/goal directly.")
+    hook: str = Field(description="First <=200 chars visible in Upwork preview; pattern-interrupt bottleneck hook.")
+    poc_angle_used: str = Field(
+        default="",
+        description="Short summary of the micro-PoC or Milestone-1 de-risking offer included.",
+    )
     requirement_plan: list[RequirementPlanItem] = Field(default_factory=list)
     matched_projects: list[str] = Field(
         default_factory=list,

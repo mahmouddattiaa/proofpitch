@@ -19,6 +19,9 @@
   {% if model_used %}
   <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
     <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Model: {{ model_used }}</span>
+    {% if fallback_used %}
+    <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-700/40">fallback</span>
+    {% endif %}
     {% if repaired %}
     <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">Auto-repaired via Linter</span>
     {% endif %}
@@ -35,9 +38,25 @@
   {% if deconstruction %}
   <details open class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 space-y-3">
     <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wider text-slate-300">
-      Stage 1: Job Deconstruction ({{ deconstruction.recommended_track }} · {{ deconstruction.recommended_mode }})
+      Stage 1: Job Deconstruction ({{ deconstruction.recommended_track }} · {{ deconstruction.recommended_mode }}{% if deconstruction.client_persona and deconstruction.client_persona != 'unknown' %} · {{ deconstruction.client_persona }}{% endif %})
     </summary>
     <p class="text-xs text-slate-200">{{ deconstruction.core_goal }}</p>
+    {% if deconstruction.poc_offer or deconstruction.likely_objection %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      {% if deconstruction.poc_offer %}
+      <div class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-800/50">
+        <p class="font-semibold text-emerald-300">Micro-PoC / Milestone-1 Offer</p>
+        <p class="text-slate-200 mt-0.5">{{ deconstruction.poc_offer }}</p>
+      </div>
+      {% endif %}
+      {% if deconstruction.likely_objection %}
+      <div class="p-2.5 rounded-lg bg-amber-950/30 border border-amber-800/50">
+        <p class="font-semibold text-amber-300">Likely Client Objection</p>
+        <p class="text-slate-200 mt-0.5">{{ deconstruction.likely_objection }}</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
       <div class="space-y-1">
         <p class="font-semibold text-slate-400">Explicit Requirements</p>
@@ -129,6 +148,15 @@
       {% include "partials/lint_report.html" %}
     </div>
 
+    {% set _preview_slice = (proposal_text or '')[:200] %}
+    <div class="rounded-xl border border-sky-800/60 bg-sky-950/20 p-3 space-y-1">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="font-semibold uppercase tracking-wider text-sky-300">Upwork Client Preview (First 200 Characters)</span>
+        <span id="upwork-preview-count" class="font-mono text-slate-400">{{ _preview_slice|length }} / 200 chars</span>
+      </div>
+      <p id="upwork-preview-text" class="text-xs text-slate-100 leading-relaxed whitespace-pre-line">{{ _preview_slice }}</p>
+    </div>
+
     <textarea id="proposal-editor"
               name="proposal_text"
               rows="16"
@@ -137,6 +165,21 @@
               hx-target="#lint-report-box"
               hx-include="[name='mode']"
               class="w-full p-3.5 text-sm leading-relaxed rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">{{ proposal_text }}</textarea>
+
+    <script>
+      (function () {
+        const editor = document.getElementById("proposal-editor");
+        const previewEl = document.getElementById("upwork-preview-text");
+        const countEl = document.getElementById("upwork-preview-count");
+        if (!editor || !previewEl || !countEl) return;
+        const updatePreview = () => {
+          const val = (editor.value || "").slice(0, 200);
+          previewEl.textContent = val;
+          countEl.textContent = `${val.length} / 200 chars`;
+        };
+        editor.addEventListener("input", updatePreview);
+      })();
+    </script>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1">
       <div>

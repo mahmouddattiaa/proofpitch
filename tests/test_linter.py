@@ -49,8 +49,8 @@ def test_linter_passes_clean_grounded_proposal() -> None:
         "Week", "1", "plan:", "lock", "schema,", "idempotency", "middleware,", "and", "load", "tests.",
         "Are", "you", "already", "storing", "webhook", "event", "IDs", "in", "Redis?",
     ]
-    # Pad deterministically to hit concise range (120-220 words) without clichés
-    while len(words) < 135:
+    # Pad deterministically to hit concise range (100-200 words) without clichés
+    while len(words) < 125:
         words.extend(["Deterministic", "retry", "guards", "keep", "transactions", "safe."])
     clean_text = " ".join(words)
     report = lint_proposal(clean_text, mode="concise", portfolio=_portfolio())

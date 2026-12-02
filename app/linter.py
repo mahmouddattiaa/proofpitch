@@ -40,9 +40,9 @@ AI_CLICHES: list[re.Pattern[str]] = [
 URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
 
 MODE_WORD_RANGES: dict[str, tuple[int, int]] = {
-    "concise": (120, 220),
-    "detailed": (240, 460),
-    "architecture": (360, 620),
+    "concise": (100, 200),
+    "detailed": (180, 340),
+    "architecture": (280, 480),
 }
 
 

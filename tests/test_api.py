@@ -20,7 +20,15 @@ from app.schemas import (
 
 
 class _FakeModels:
+    def __init__(self, *, fail_first_model: str | None = None) -> None:
+        self.calls: list[str] = []
+        self.fail_first_model = fail_first_model
+
     def generate_content(self, *, model: str, contents: str, config: object) -> SimpleNamespace:
+        self.calls.append(model)
+        if self.fail_first_model and model == self.fail_first_model:
+            raise RuntimeError("503 UNAVAILABLE: simulated demand spike")
+
         schema = getattr(config, "response_schema", None)
         if schema is JobDeconstruction:
             parsed = JobDeconstruction(
@@ -28,6 +36,10 @@ class _FakeModels:
                 explicit_requirements=["Offline storage queue", "Thermal receipt printing"],
                 implicit_technical_risks=["Duplicate submits on flaky cellular connections"],
                 detected_stack=["React Native", "Java", "Android"],
+                client_persona="technical_lead",
+                preview_hook_angle="Cellular dropouts at checkout cause duplicate charges unless queued with client UUIDs.",
+                poc_offer="60-second Loom walkthrough of the AsyncStorage + Java Intent queue flow",
+                likely_objection="Fear of Android terminal hardware SDK timeouts",
                 recommended_track="mobile_native",
                 recommended_mode="detailed",
                 screening_questions_detected=["How do you handle offline outages?"],
@@ -44,10 +56,11 @@ class _FakeModels:
             "NamiPayModule", "in", "Java", "for", "signed", "Android", "Intents", "and",
             "Sunmi", "ESC/POS", "printing.",
         ]
-        while len(body_words) < 250:
+        while len(body_words) < 215:
             body_words.extend(["Idempotent", "queue", "flushing", "prevents", "double", "billing."])
         parsed_draft = ProposalDraft(
             hook="Cellular dropouts at checkout cause duplicate transactions unless each receipt uses a client UUID.",
+            poc_angle_used="60-second Loom walkthrough of the AsyncStorage + Java Intent queue flow",
             requirement_plan=[
                 RequirementPlanItem(
                     requirement="Offline storage queue",
@@ -70,8 +83,8 @@ class _FakeModels:
 
 
 class _FakeGeminiClient:
-    def __init__(self) -> None:
-        self.models = _FakeModels()
+    def __init__(self, *, fail_first_model: str | None = None) -> None:
+        self.models = _FakeModels(fail_first_model=fail_first_model)
 
 
 def _configure_test_app(tmp_path: Path) -> TestClient:
@@ -89,6 +102,8 @@ def test_studio_routes_end_to_end(tmp_path: Path) -> None:
     home = client.get("/")
     assert home.status_code == 200
     assert "ProofPitch" in home.text
+    assert 'name="model"' in home.text
+    assert "gemini-3.8-flash" in home.text
 
     proof = client.get("/proof")
     assert proof.status_code == 200
@@ -115,11 +130,17 @@ def test_studio_routes_end_to_end(tmp_path: Path) -> None:
             "job_description": "Need React Native + Java Sunmi ESC/POS printing with offline queue.",
             "screening_questions": "How do you handle offline outages?",
             "mode": "detailed",
+            "model": "gemini-3.8-flash",
         },
     )
     assert generated.status_code == 200
     assert "HONESTY &amp; ANTI-SLOP PASS" in generated.text or "HONESTY & ANTI-SLOP PASS" in generated.text
     assert "QuickChargingPOS" in generated.text
+    assert "Model: gemini-3.8-flash" in generated.text
+    assert "Upwork Client Preview (First 200 Characters)" in generated.text
+    assert "technical_lead" in generated.text
+    assert "60-second Loom walkthrough" in generated.text
+    assert "Fear of Android terminal hardware SDK timeouts" in generated.text
 
     lint_resp = client.post(
         "/lint",
@@ -167,3 +188,26 @@ def test_strip_markdown_for_upwork_outputs_clean_plain_text() -> None:
     assert "](" not in cleaned
     assert "StayEase (https://personal-portfilio-5rn.pages.dev/work/stayease/)" in cleaned
     assert "- Safe retries" in cleaned
+
+
+def test_model_picker_fallback_badge(tmp_path: Path) -> None:
+    app.state.db_path = tmp_path / "tracker.db"
+    app.state.ledger_path = tmp_path / "LEDGER.md"
+    app.state.proof_path = tmp_path / "proof_chunks.json"
+    app.state.gemini_client_override = _FakeGeminiClient(fail_first_model="gemini-3.8-flash")
+    write_proof_index(output_path=app.state.proof_path)
+    client = TestClient(app)
+
+    resp = client.post(
+        "/generate",
+        data={
+            "title": "POS Sync Fix",
+            "track": "mobile_native",
+            "job_description": "Fix offline sync race conditions in React Native POS app.",
+            "mode": "detailed",
+            "model": "gemini-3.8-flash",
+        },
+    )
+    assert resp.status_code == 200
+    assert "Model: gemini-3.5-flash-lite" in resp.text or "Model: gemini-3.1-flash-lite" in resp.text
+    assert "fallback" in resp.text

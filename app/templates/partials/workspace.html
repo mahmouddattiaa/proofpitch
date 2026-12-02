@@ -76,7 +76,7 @@
       <div class="flex flex-wrap items-center gap-1.5">
         <span class="text-[11px] text-slate-400 mr-1">Depth Mode:</span>
         {% set active_mode = job.mode or 'detailed' %}
-        {% for mval, mlabel in [("detailed", "Detailed Technical"), ("concise", "Concise Hook"), ("architecture", "Architecture & Milestones")] %}
+        {% for mval, mlabel in [("detailed", "PoC & Execution"), ("concise", "Snappy Hook"), ("architecture", "Deep Architecture")] %}
         <button type="button" data-mode-btn="{{ mval }}" onclick="selectMode('{{ mval }}')"
                 class="px-2.5 py-1.5 text-xs rounded-md border transition-colors {{ 'bg-emerald-600 text-white border-emerald-500' if active_mode == mval else 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500' }}">
           {{ mlabel }}
@@ -85,6 +85,15 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+          <span>Model:</span>
+          <select name="model" aria-label="Gemini Model"
+                  class="px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">
+            {% for mval, mlabel in (available_models or [("auto", "Auto (Smart Cascade)")]) %}
+            <option value="{{ mval }}" {{ 'selected' if (selected_model or 'auto') == mval else '' }}>{{ mlabel }}</option>
+            {% endfor %}
+          </select>
+        </label>
         <button type="button" onclick="copyPromptPack(this)"
                 class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
           Copy Prompt Pack
@@ -138,6 +147,7 @@
       {% set prompt_pack = None %}
       {% set retrieved_proof = [] %}
       {% set model_used = '' %}
+      {% set fallback_used = False %}
       {% set repaired = False %}
       {% set deconstruction_json = '' %}
       {% set draft_json = '' %}

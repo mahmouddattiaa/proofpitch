@@ -52,6 +52,17 @@ DEFAULT_GEMINI_FALLBACK_MODELS: list[str] = [
     m.strip() for m in _raw_fallbacks.split(",") if m.strip()
 ]
 
+AVAILABLE_GEMINI_MODELS: list[tuple[str, str]] = [
+    ("auto", "Auto (Smart Cascade)"),
+    ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (Fast & Stable)"),
+    ("gemini-3.8-flash", "Gemini 3.8 Flash (Best Quality)"),
+    ("gemini-3.7-flash", "Gemini 3.7 Flash"),
+    ("gemini-3.6-flash", "Gemini 3.6 Flash"),
+    ("gemini-3.5-flash", "Gemini 3.5 Flash"),
+    ("gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite"),
+]
+ALLOWED_GEMINI_MODEL_IDS: set[str] = {m[0] for m in AVAILABLE_GEMINI_MODELS}
+
 
 def get_gemini_api_key(override: str | None = None) -> str:
     """Return the effective Gemini API key from explicit override or environment."""

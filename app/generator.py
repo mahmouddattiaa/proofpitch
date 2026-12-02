@@ -32,18 +32,20 @@ from app.schemas import (
 
 MODE_GUIDANCE: dict[str, str] = {
     "concise": (
-        "Concise Hook (120-200 words): punchy 2-line bottleneck hook, 1-2 tight grounded proof citations "
-        "with verified URLs, 2-3 bullet Week-1 mitigation steps, and 1-2 technical questions."
+        "Snappy Hook (120-180 words): sharpest <=200-char bottleneck pattern-interrupt hook, "
+        "1-2 tight grounded proof citations with verified URLs, a compact Milestone-1/Loom PoC angle, "
+        "and 1-2 effortless binary/short technical questions."
     ),
     "detailed": (
-        "Detailed Technical (260-420 words): 2-line bottleneck hook, explicit requirement-by-requirement "
-        "execution mapping tied to Mahmoud's architecture, 1-2 deep grounded proof citations with verified links, "
-        "concrete Week-1 sprint plan (Day 1 scope -> Day 3 working build -> Day 7 delivery), and 2 sharp clarifying questions."
+        "PoC & Execution (200-310 words): <=200-char bottleneck hook tailored to buyer persona, "
+        "1-2 deep grounded proof citations with verified URLs, clear requirement-to-mechanism plan "
+        "(neutralizing likely_objection + weaving in the low-risk poc_offer such as a 60-90s Loom or "
+        "Day-1 vertical slice), and 2 crisp reply-trigger questions."
     ),
     "architecture": (
-        "Architecture & Milestones (380-580 words): deep technical hook, requirement-by-requirement failure-mode "
-        "mitigations, 2-3 grounded proof citations with schema/protocol specifics and verified URLs, milestone/Week-1 "
-        "delivery breakdown, and 2-3 high-leverage architectural questions."
+        "Deep Architecture (300-450 words): <=200-char technical hook, requirement-by-requirement failure-mode "
+        "mitigations, 2-3 grounded proof citations with schema/protocol specifics and verified URLs, "
+        "Milestone-1 / Week-1 vertical-slice PoC plan, and 2-3 architectural clarifying questions."
     ),
 }
 
@@ -89,6 +91,8 @@ class GenerationResult:
     lint_report: LintReport
     model_used: str
     repaired: bool = False
+    requested_model: str = "auto"
+    fallback_used: bool = False
 
 
 def _format_proof_block(retrieved: list[RetrievedProof]) -> str:
@@ -234,6 +238,12 @@ def build_prompt_pack(
     return (
         "GROUNDED UPWORK PROPOSAL PROMPT PACK\n\n"
         "You are drafting an Upwork proposal for Mahmoud Attia (Full-Stack & Mobile Software Engineer, Cairo UTC+2).\n\n"
+        "WINNING CONVERSION FRAMEWORK:\n"
+        "- First 200 characters = pattern-interrupt bottleneck hook (clients see ~200 chars before clicking More; ZERO greetings or 'I read your job').\n"
+        "- Calibrate vocabulary to the buyer persona (business outcomes + reliability for non-technical founders; exact schema/protocol depth for technical leads).\n"
+        "- Include 1-2 grounded proof analogs from VERIFIED ENGINEERING PROOF with bare verified URLs.\n"
+        "- Include one concrete low-risk Micro-PoC / Milestone-1 de-risker (e.g., 60-90s Loom walkthrough or Day-1 testable slice) when it fits cleanly.\n"
+        "- Close with 1-2 sharp, low-friction technical questions (never push for a 30-min call upfront).\n\n"
         "OUTPUT FORMAT (CRITICAL):\n"
         "- Output clean, ready-to-submit Upwork PLAIN TEXT.\n"
         "- NO Markdown bold (**), NO # headings, NO backticks (`), NO [label](url) links.\n"
@@ -260,6 +270,7 @@ def generate_proposal_pipeline(
     proof_index: ProofIndex,
     *,
     api_key_override: str | None = None,
+    selected_model: str = "auto",
     primary_model: str = DEFAULT_GEMINI_MODEL,
     fallback_model: str = DEFAULT_GEMINI_FALLBACK_MODEL,
     client_override: Any | None = None,
@@ -271,12 +282,15 @@ def generate_proposal_pipeline(
         api_key = get_gemini_api_key(api_key_override)
         if not api_key:
             raise ValueError(
-                "GEMINI_API_KEY is not set. Add it in upwork-scout/proposal-tool/.env or paste a session key in the UI, or use Copy Prompt Pack."
+                "GEMINI_API_KEY is not set. Add it in .env or paste a session key in the UI, or use Copy Prompt Pack."
             )
         client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(timeout=25_000),
         )
+
+    requested = (selected_model or "auto").strip() or "auto"
+    effective_primary = primary_model if requested == "auto" else requested
 
     questions_text = (
         "\n".join(f"- {q}" for q in job.screening_questions)
@@ -286,11 +300,17 @@ def generate_proposal_pipeline(
 
     stage1_prompt = (
         "Analyze this Upwork job posting for Mahmoud Attia (Full-Stack & Mobile Software Engineer).\n"
-        "Extract the core goal, every explicit requirement, implicit technical risks/failure modes "
-        "(race conditions, webhook idempotency, offline sync, native OS constraints, security, deployment), "
-        "detected tech stack, best track (`mobile_native`, `fullstack_transactional`, `ai_python_automation`, or `other`), "
-        "recommended depth mode (`concise`, `detailed`, or `architecture`), any screening questions found in the text, "
-        "and red flags.\n\n"
+        "Extract:\n"
+        "- core_goal, explicit_requirements, implicit_technical_risks (race conditions, webhook idempotency, "
+        "offline sync, native OS constraints, security, deployment), detected_stack,\n"
+        "- client_persona (`technical_lead`, `non_technical_founder`, `agency_pm`, or `unknown`),\n"
+        "- preview_hook_angle: sharpest <=200-char opening bottleneck insight that forces the client to click More,\n"
+        "- poc_offer: a concrete, low-risk Micro-PoC or Milestone-1 offer (e.g. a 60-90s Loom walkthrough of webhook/state flow, "
+        "a Day-1 vertical slice, or an offline schema sanity-check),\n"
+        "- likely_objection: primary hesitation the client might have (app review risk, legacy stability, deadline),\n"
+        "- recommended_track (`mobile_native`, `fullstack_transactional`, `ai_python_automation`, or `other`),\n"
+        "- recommended_mode (`concise`, `detailed`, or `architecture`),\n"
+        "- screening_questions_detected, and red_flags.\n\n"
         f"Title: {job.title}\n"
         f"Budget: {job.budget or 'Not specified'}\n"
         f"URL: {job.upwork_url or 'N/A'}\n"
@@ -302,7 +322,7 @@ def generate_proposal_pipeline(
         client=client,
         prompt=stage1_prompt,
         schema=JobDeconstruction,
-        primary_model=primary_model,
+        primary_model=effective_primary,
         fallback_model=fallback_model,
     )
 
@@ -326,10 +346,21 @@ def generate_proposal_pipeline(
     )
 
     stage2_prompt = (
-        "Draft a deeply technical, high-conversion Upwork proposal for Mahmoud Attia.\n"
-        "Never write generic summary filler. Map directly to the client's requirements, explain concrete "
-        "engineering mechanisms (how you eliminate race conditions, native latency, sync bugs, or security risk), "
-        "and cite 1-2 verified proof projects with exact technical facts.\n\n"
+        "Draft a high-converting, deeply grounded Upwork proposal for Mahmoud Attia.\n"
+        "Follow this conversion anatomy strictly:\n"
+        "A) 200-CHARACTER PREVIEW GATE: The very first 180-200 characters of proposal_body MUST be a sharp "
+        "pattern-interrupt observation naming the client's core technical bottleneck, race condition, or edge case. "
+        "Zero greetings ('Hi there'), zero self-intro, zero restating the prompt.\n"
+        "B) BUYER-PERSONA CALIBRATION: Match Stage 1 `client_persona` — use exact schema/protocol precision for "
+        "`technical_lead`, crisp reliability/outcome clarity for `non_technical_founder`, and predictable delivery "
+        "milestones for `agency_pm`.\n"
+        "C) SURGICAL PROOF: Cite 1-2 verified analog projects from MATCHED PORTFOLIO PROOF with concrete shipped "
+        "mechanisms and bare verified URLs, while neutralizing `likely_objection`.\n"
+        "D) MICRO-PoC & DE-RISKING OFFER: Naturally weave in Stage 1 `poc_offer` (e.g., offering a 60-90s Loom "
+        "walkthrough or a testable Day-1 vertical slice Milestone 1) when relevant, without sounding pushy; "
+        "record it in `poc_angle_used`.\n"
+        "E) LOW-FRICTION REPLY TRIGGER: Close with 1-2 crisp, easy-to-answer technical questions (often binary/choice) "
+        "instead of asking for a 30-minute call upfront.\n\n"
         "OUTPUT FORMAT (CRITICAL FOR UPWORK SUBMISSION):\n"
         "- Write proposal_body and screening_answers in clean, ready-to-submit PLAIN TEXT.\n"
         "- NEVER use Markdown formatting: NO **bold**, NO # headings, NO backticks (`), NO [label](url) links.\n"
@@ -340,7 +371,7 @@ def generate_proposal_pipeline(
         "2. ONLY include URLs from this verified allowlist (copy character-for-character; for projects with NONE, cite the engineering without a URL):\n"
         + "\n".join(f"   - {u}" for u in allowed_urls)
         + "\n3. Respect every 'DO NOT OVERCLAIM' bullet on the matched projects.\n"
-        "4. First 2 lines (hook and opening of proposal_body) MUST hook the client immediately with a concrete observation or bottleneck - zero pleasantries.\n"
+        "4. First 200 characters MUST hook the client directly with zero pleasantries.\n"
         "5. Avoid AI clichés (delve, leverage, cutting-edge, seamless, game-changer, robust and scalable, elevate, testament). Limit em-dashes and exclamation marks.\n"
         "6. Answer EVERY question in screening_questions_detected thoroughly (2-4 grounded sentences each) in screening_answers.\n\n"
         f"JOB INPUT:\nTitle: {job.title}\nBudget: {job.budget or 'Not specified'}\n\n"
@@ -352,8 +383,8 @@ def generate_proposal_pipeline(
         f"STYLE RULES REFERENCE:\n{rules_text[:1800]}\n"
     )
 
-    # Prefer the model that succeeded in Stage 1 first in Stage 2
-    stage2_primary = stage1_model or primary_model
+    # Prefer explicit user model selection if chosen; otherwise reuse Stage 1 winning model
+    stage2_primary = effective_primary if requested != "auto" else (stage1_model or effective_primary)
     draft, stage2_model = _generate_structured(
         client=client,
         prompt=stage2_prompt,
@@ -389,11 +420,16 @@ def generate_proposal_pipeline(
         lint_report = lint_proposal(combined_text, mode=job.mode, portfolio=portfolio)
         repaired = True
 
+    final_model = stage2_model or stage1_model
+    fallback_used = requested != "auto" and final_model != effective_primary
+
     return GenerationResult(
         deconstruction=deconstruction,
         retrieved_proof=retrieved,
         draft=draft,
         lint_report=lint_report,
-        model_used=stage2_model or stage1_model,
+        model_used=final_model,
         repaired=repaired,
+        requested_model=requested,
+        fallback_used=fallback_used,
     )
