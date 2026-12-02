@@ -1,0 +1,121 @@
+<div class="rounded-xl border border-sky-800/60 bg-slate-900/70 p-4 space-y-3">
+  {% if error_message %}
+  <div class="text-xs font-medium text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-lg px-3 py-2">
+    {{ error_message }}
+  </div>
+  {% elif deconstruction %}
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">Strategy Insight</span>
+      <span class="px-2 py-0.5 text-[11px] rounded bg-emerald-500/15 text-emerald-300 border border-emerald-700/40">
+        Strategy: {{ deconstruction.hiring_objective }}
+      </span>
+      <span class="px-2 py-0.5 text-[11px] rounded bg-violet-500/15 text-violet-300 border border-violet-700/40">
+        Opener: {{ deconstruction.recommended_opener }}
+      </span>
+      <span class="px-2 py-0.5 text-[11px] rounded bg-sky-500/15 text-sky-300 border border-sky-700/40">
+        Length: {{ deconstruction.recommended_mode }}
+      </span>
+      {% if deconstruction.client_persona and deconstruction.client_persona != 'unknown' %}
+      <span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300 border border-slate-700">
+        Persona: {{ deconstruction.client_persona }}
+      </span>
+      {% endif %}
+    </div>
+    <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+      {% if model_used %}
+      <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Model: {{ model_used }}</span>
+      {% endif %}
+      {% if fallback_used %}
+      <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-700/40">fallback</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if deconstruction.buying_psychology %}
+  <div class="rounded-lg bg-slate-950/70 border border-slate-800 px-3 py-2 text-xs">
+    <p class="font-semibold text-slate-300">What the Client Is Really Buying</p>
+    <p class="text-slate-200 mt-0.5 leading-relaxed">{{ deconstruction.buying_psychology }}</p>
+  </div>
+  {% endif %}
+
+  {% if deconstruction.strategy_rationale %}
+  <div class="rounded-lg bg-sky-950/30 border border-sky-800/40 px-3 py-2 text-xs">
+    <p class="font-semibold text-sky-300">Recommended Outreach Approach</p>
+    <p class="text-slate-100 mt-0.5 leading-relaxed">{{ deconstruction.strategy_rationale }}</p>
+  </div>
+  {% endif %}
+
+  {% if deconstruction.what_to_emphasize or deconstruction.what_to_hold_back %}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+    <div class="p-2.5 rounded-lg bg-emerald-950/25 border border-emerald-800/40 space-y-1">
+      <p class="font-semibold text-emerald-300">Emphasize in This Proposal</p>
+      {% if retrieved_proof %}
+      <p class="text-[11px] text-slate-400">
+        Top Proof:
+        {% for r in retrieved_proof %}
+        <code class="text-emerald-300">{{ r.chunk.id }}</code>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+      </p>
+      {% endif %}
+      {% if deconstruction.what_to_emphasize %}
+      <ul class="list-disc pl-4 text-slate-200 space-y-0.5">
+        {% for item in deconstruction.what_to_emphasize %}
+        <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    <div class="p-2.5 rounded-lg bg-amber-950/25 border border-amber-800/40 space-y-1">
+      <p class="font-semibold text-amber-300">Hold Back (No Free Blueprint / Traps)</p>
+      {% if deconstruction.what_to_hold_back %}
+      <ul class="list-disc pl-4 text-slate-200 space-y-0.5">
+        {% for item in deconstruction.what_to_hold_back %}
+        <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-slate-400">Keep implementation schemas and detailed build recipes for after kickoff.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if deconstruction.key_decisions_to_tease %}
+  <div class="text-xs space-y-1">
+    <p class="font-semibold text-slate-400">Key Tradeoffs / Decisions to Tease</p>
+    <ul class="list-disc pl-4 text-slate-300 space-y-0.5">
+      {% for item in deconstruction.key_decisions_to_tease %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if deconstruction.likely_objection or deconstruction.red_flags %}
+  <div class="flex flex-wrap items-center gap-2 text-[11px]">
+    {% if deconstruction.likely_objection %}
+    <span class="px-2 py-1 rounded bg-amber-950/40 border border-amber-800/40 text-amber-200">
+      Objection to neutralize: {{ deconstruction.likely_objection }}
+    </span>
+    {% endif %}
+    {% for rf in deconstruction.red_flags %}
+    <span class="px-2 py-1 rounded bg-red-950/50 border border-red-800/50 text-red-300">Flag: {{ rf }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-800/80">
+    <button type="button"
+            onclick="applySuggestedApproach('{{ deconstruction.recommended_mode }}', '{{ deconstruction.hiring_objective }}', '{{ deconstruction.recommended_opener }}', false, this)"
+            class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700">
+      Apply Recommended Settings
+    </button>
+    <button type="button"
+            onclick="applySuggestedApproach('{{ deconstruction.recommended_mode }}', '{{ deconstruction.hiring_objective }}', '{{ deconstruction.recommended_opener }}', true, this)"
+            class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">
+      Apply &amp; Generate Proposal
+    </button>
+  </div>
+  {% endif %}
+</div>

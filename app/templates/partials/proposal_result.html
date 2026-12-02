@@ -16,11 +16,19 @@
   </div>
   {% else %}
 
-  {% if model_used %}
+  {% if model_used or effective_strategy %}
   <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+    {% if model_used %}
     <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Model: {{ model_used }}</span>
+    {% endif %}
     {% if fallback_used %}
     <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-700/40">fallback</span>
+    {% endif %}
+    {% if effective_strategy %}
+    <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-700/40">Strategy: {{ effective_strategy }}</span>
+    {% endif %}
+    {% if effective_opener %}
+    <span class="px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-700/40">Opener: {{ effective_opener }}</span>
     {% endif %}
     {% if repaired %}
     <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">Auto-repaired via Linter</span>
@@ -41,6 +49,9 @@
       Stage 1: Job Deconstruction ({{ deconstruction.recommended_track }} · {{ deconstruction.recommended_mode }}{% if deconstruction.client_persona and deconstruction.client_persona != 'unknown' %} · {{ deconstruction.client_persona }}{% endif %})
     </summary>
     <p class="text-xs text-slate-200">{{ deconstruction.core_goal }}</p>
+    {% if deconstruction.strategy_rationale %}
+    <p class="text-xs text-sky-300/90 bg-sky-950/30 border border-sky-800/40 rounded-lg px-2.5 py-2">{{ deconstruction.strategy_rationale }}</p>
+    {% endif %}
     {% if deconstruction.poc_offer or deconstruction.likely_objection %}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
       {% if deconstruction.poc_offer %}
@@ -151,8 +162,8 @@
     {% set _preview_slice = (proposal_text or '')[:200] %}
     <div class="rounded-xl border border-sky-800/60 bg-sky-950/20 p-3 space-y-1">
       <div class="flex items-center justify-between text-[11px]">
-        <span class="font-semibold uppercase tracking-wider text-sky-300">Upwork Client Preview (First 200 Characters)</span>
-        <span id="upwork-preview-count" class="font-mono text-slate-400">{{ _preview_slice|length }} / 200 chars</span>
+        <span class="font-semibold uppercase tracking-wider text-sky-300">Upwork Inbox Snippet Preview (first ~200 chars shown before "More")</span>
+        <span class="font-mono text-slate-400">Preview only · full proposal below</span>
       </div>
       <p id="upwork-preview-text" class="text-xs text-slate-100 leading-relaxed whitespace-pre-line">{{ _preview_slice }}</p>
     </div>
@@ -170,12 +181,9 @@
       (function () {
         const editor = document.getElementById("proposal-editor");
         const previewEl = document.getElementById("upwork-preview-text");
-        const countEl = document.getElementById("upwork-preview-count");
-        if (!editor || !previewEl || !countEl) return;
+        if (!editor || !previewEl) return;
         const updatePreview = () => {
-          const val = (editor.value || "").slice(0, 200);
-          previewEl.textContent = val;
-          countEl.textContent = `${val.length} / 200 chars`;
+          previewEl.textContent = (editor.value || "").slice(0, 200);
         };
         editor.addEventListener("input", updatePreview);
       })();

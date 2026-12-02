@@ -23,6 +23,7 @@ from app.config import (
 )
 from app.generator import (
     _format_full_proposal_text,
+    analyze_job_approach,
     build_prompt_pack,
     generate_proposal_pipeline,
 )
@@ -74,6 +75,16 @@ def _parse_questions(raw_questions: str) -> list[str]:
     return [line.strip().lstrip("-").strip() for line in raw_questions.splitlines() if line.strip()]
 
 
+def _load_job_context_meta(parsed_job_id: int | None, db_path: Path) -> tuple[str, float | None]:
+    """Return saved tracker notes and fit score for an existing job ID, if any."""
+    if parsed_job_id is None:
+        return "", None
+    existing = db.get_job(parsed_job_id, db_path=db_path)
+    if existing is None:
+        return "", None
+    return (existing.get("notes") or "").strip(), existing.get("score")
+
+
 def _new_job_dict() -> dict[str, Any]:
     return {
         "id": None,
@@ -89,7 +100,7 @@ def _new_job_dict() -> dict[str, Any]:
         "notes": "",
         "job_description": "",
         "screening_questions_list": [],
-        "mode": "detailed",
+        "mode": "auto",
         "deconstruction": None,
         "draft": None,
     }
@@ -198,6 +209,86 @@ def partial_job_detail(request: Request, job_id: int) -> HTMLResponse:
     )
 
 
+@app.post("/suggest-approach", response_class=HTMLResponse)
+def suggest_approach_route(
+    request: Request,
+    job_id: str = Form(""),
+    upwork_url: str = Form(""),
+    title: str = Form(""),
+    budget: str = Form(""),
+    track: str = Form("other"),
+    job_description: str = Form(""),
+    screening_questions: str = Form(""),
+    model: str = Form("auto"),
+) -> HTMLResponse:
+    """Analyze all captured job context and return a pre-proposal Strategy Insight card."""
+    if not job_description.strip():
+        return templates.TemplateResponse(
+            request,
+            "partials/approach_insight.html",
+            {
+                "error_message": "Add a Job Description first so ProofPitch can analyze all captured details.",
+                "deconstruction": None,
+                "retrieved_proof": [],
+                "model_used": "",
+                "fallback_used": False,
+            },
+        )
+    parsed_job_id = int(job_id) if job_id.strip().isdigit() else None
+    questions = _parse_questions(screening_questions)
+    chosen_model = _effective_selected_model(model)
+    db_path = _get_db_path(request)
+    job_notes, job_score = _load_job_context_meta(parsed_job_id, db_path)
+
+    job_input = JobInput(
+        job_id=parsed_job_id,
+        upwork_url=upwork_url.strip(),
+        title=title.strip(),
+        budget=budget.strip(),
+        track=track.strip() or "other",
+        job_description=job_description.strip(),
+        screening_questions=questions,
+    )
+
+    proof_index = load_proof_index(_get_proof_path(request))
+    client_override = getattr(request.app.state, "gemini_client_override", None)
+
+    try:
+        insight = analyze_job_approach(
+            job=job_input,
+            proof_index=proof_index,
+            api_key_override=_effective_api_key(),
+            selected_model=chosen_model,
+            client_override=client_override,
+            job_notes=job_notes,
+            job_score=job_score,
+        )
+    except (ValueError, Exception) as exc:
+        return templates.TemplateResponse(
+            request,
+            "partials/approach_insight.html",
+            {
+                "error_message": str(exc),
+                "deconstruction": None,
+                "retrieved_proof": [],
+                "model_used": "",
+                "fallback_used": False,
+            },
+        )
+
+    return templates.TemplateResponse(
+        request,
+        "partials/approach_insight.html",
+        {
+            "error_message": None,
+            "deconstruction": insight.deconstruction.model_dump(),
+            "retrieved_proof": insight.retrieved_proof,
+            "model_used": insight.model_used,
+            "fallback_used": insight.fallback_used,
+        },
+    )
+
+
 @app.post("/generate", response_class=HTMLResponse)
 def generate_proposal_route(
     request: Request,
@@ -208,14 +299,28 @@ def generate_proposal_route(
     track: str = Form("other"),
     job_description: str = Form(...),
     screening_questions: str = Form(""),
-    mode: str = Form("detailed"),
+    mode: str = Form("auto"),
+    strategy: str = Form("auto"),
+    opener_style: str = Form("auto"),
     model: str = Form("auto"),
 ) -> HTMLResponse:
     """Run Stage 1 Deconstructor -> Retriever -> Stage 2 Proposal Drafter -> Linter."""
     parsed_job_id = int(job_id) if job_id.strip().isdigit() else None
     questions = _parse_questions(screening_questions)
-    valid_mode = mode if mode in ("concise", "detailed", "architecture") else "detailed"
+    valid_mode = mode if mode in ("auto", "concise", "detailed", "architecture") else "auto"
+    valid_strategy = (
+        strategy
+        if strategy in ("auto", "evidence_first", "thinker_architecture", "executive_summary", "surgical_fix")
+        else "auto"
+    )
+    valid_opener = (
+        opener_style
+        if opener_style in ("auto", "snappy_hook", "high_level_summary", "direct_evidence")
+        else "auto"
+    )
     chosen_model = _effective_selected_model(model)
+    db_path = _get_db_path(request)
+    job_notes, job_score = _load_job_context_meta(parsed_job_id, db_path)
 
     job_input = JobInput(
         job_id=parsed_job_id,
@@ -226,10 +331,13 @@ def generate_proposal_route(
         job_description=job_description.strip(),
         screening_questions=questions,
         mode=valid_mode,  # type: ignore[arg-type]
+        strategy=valid_strategy,  # type: ignore[arg-type]
+        opener_style=valid_opener,  # type: ignore[arg-type]
     )
 
     proof_index = load_proof_index(_get_proof_path(request))
     client_override = getattr(request.app.state, "gemini_client_override", None)
+    fallback_display_mode = "detailed" if valid_mode == "auto" else valid_mode
 
     try:
         result = generate_proposal_pipeline(
@@ -238,6 +346,8 @@ def generate_proposal_route(
             api_key_override=_effective_api_key(),
             selected_model=chosen_model,
             client_override=client_override,
+            job_notes=job_notes,
+            job_score=job_score,
         )
     except ValueError as exc:
         prompt_pack = build_prompt_pack(job_input, proof_index)
@@ -252,11 +362,13 @@ def generate_proposal_route(
                 "proposal_text": "",
                 "lint_report": None,
                 "retrieved_proof": select_proof_chunks(proof_index, job_input, top_k=3),
-                "mode": valid_mode,
+                "mode": fallback_display_mode,
                 "job_id": parsed_job_id,
                 "model_used": "",
                 "fallback_used": False,
                 "repaired": False,
+                "effective_strategy": "",
+                "effective_opener": "",
             },
         )
     except Exception as exc:
@@ -272,11 +384,13 @@ def generate_proposal_route(
                 "proposal_text": "",
                 "lint_report": None,
                 "retrieved_proof": select_proof_chunks(proof_index, job_input, top_k=3),
-                "mode": valid_mode,
+                "mode": fallback_display_mode,
                 "job_id": parsed_job_id,
                 "model_used": "",
                 "fallback_used": False,
                 "repaired": False,
+                "effective_strategy": "",
+                "effective_opener": "",
             },
         )
 
@@ -289,7 +403,7 @@ def generate_proposal_route(
             job_id=parsed_job_id,
             job_description=job_input.job_description,
             screening_questions=questions,
-            mode=valid_mode,
+            mode=result.effective_mode,
             deconstruction_json=decon_json,
             draft_json=draft_json,
             db_path=_get_db_path(request),
@@ -306,11 +420,13 @@ def generate_proposal_route(
             "proposal_text": combined_text,
             "lint_report": result.lint_report,
             "retrieved_proof": result.retrieved_proof,
-            "mode": valid_mode,
+            "mode": result.effective_mode,
             "job_id": parsed_job_id,
             "model_used": result.model_used,
             "fallback_used": result.fallback_used,
             "repaired": result.repaired,
+            "effective_strategy": result.effective_strategy,
+            "effective_opener": result.effective_opener,
             "deconstruction_json": decon_json,
             "draft_json": draft_json,
             "matched_projects_csv": ",".join(result.draft.matched_projects),
@@ -327,10 +443,22 @@ def prompt_pack_route(
     track: str = Form("other"),
     job_description: str = Form(""),
     screening_questions: str = Form(""),
-    mode: str = Form("detailed"),
+    mode: str = Form("auto"),
+    strategy: str = Form("auto"),
+    opener_style: str = Form("auto"),
 ) -> JSONResponse:
     """Return a self-contained grounded prompt pack for offline copy-paste use."""
-    valid_mode = mode if mode in ("concise", "detailed", "architecture") else "detailed"
+    valid_mode = mode if mode in ("auto", "concise", "detailed", "architecture") else "auto"
+    valid_strategy = (
+        strategy
+        if strategy in ("auto", "evidence_first", "thinker_architecture", "executive_summary", "surgical_fix")
+        else "auto"
+    )
+    valid_opener = (
+        opener_style
+        if opener_style in ("auto", "snappy_hook", "high_level_summary", "direct_evidence")
+        else "auto"
+    )
     job_input = JobInput(
         upwork_url=upwork_url.strip(),
         title=title.strip() or "Untitled Upwork Job",
@@ -339,6 +467,8 @@ def prompt_pack_route(
         job_description=job_description.strip(),
         screening_questions=_parse_questions(screening_questions),
         mode=valid_mode,  # type: ignore[arg-type]
+        strategy=valid_strategy,  # type: ignore[arg-type]
+        opener_style=valid_opener,  # type: ignore[arg-type]
     )
     proof_index = load_proof_index(_get_proof_path(request))
     pack = build_prompt_pack(job_input, proof_index)

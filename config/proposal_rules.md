@@ -1,17 +1,27 @@
 # Upwork Proposal Drafting Rules
 
-Every proposal must optimize for **the first 2 lines** (the preview snippet shown to Upwork clients before they click) and prove relevant engineering execution without AI filler.
+Every proposal must match the client's **hiring objective** and prove relevant engineering judgment or execution without AI filler or free blueprints.
 
 ---
 
-## 1. Length & Structure
+## 1. Adaptive Length, Opening Style & Strategy
 
-- **Target length:** `120–180 words` (hard max `200` words unless the client asks for a detailed breakdown).
-- **4-Part Structure:**
-  1. **Lines 1–2 — Specific Technical Hook:** Address the exact constraint, failure mode, or architecture bottleneck in the job post. Never open with a generic greeting, self-intro, or "I read your job description carefully."
-  2. **Matched Proof (2–3 lines):** Reference **1 or 2** relevant projects from `portfolio.json` with one concrete engineering fact (not buzzwords) + the exact `/work/<slug>/` link (and Google Play link if citing `HS VPN`).
-  3. **De-Risking Approach (2–3 short bullets):** Briefly state how you would tackle week 1 or prevent the riskiest failure mode in their build.
-  4. **Low-Friction CTA (1 line):** Ask **1–2 sharp technical clarifying questions** that show domain mastery and invite a reply.
+Choose length, opening style, and pitch strategy independently based on what wins that specific job post:
+
+- **Length Tiers:**
+  - `concise` (`110–180 words`): Fast, crisp pitch for narrow tasks, tight budgets, or quick fixes.
+  - `detailed` (`190–320 words`): Standard depth pairing relevant proof with key engineering judgment and next steps.
+  - `architecture` (`300–460 words`): Deeper systems framing for complex multi-role platforms, integrations, or senior-level technical buyers.
+- **Opening Styles (independent of length):**
+  - `snappy_hook`: Sharp first 1–2 sentences naming the concrete technical bottleneck, failure mode, or tradeoff.
+  - `high_level_summary`: Calm, clear executive framing summarizing the core system/product outcome and clean Phase-1 path (great for longer proposals to founders/PMs or broad scopes).
+  - `direct_evidence`: Lead immediately with the closest shipped analog system and concrete outcome/mechanism (zero wind-up).
+- **Pitch Strategies & The No-Free-Blueprint Rule:**
+  - `evidence_first`: Lead with 1–2 closest shipped projects, verified links, and concrete mechanisms proving you already built something similar.
+  - `thinker_architecture`: Highlight **how you think** by naming the 2–3 critical tradeoffs, edge cases, or failure modes in their build — **NEVER give away a free implementation blueprint, full DB schema, or step-by-step build guide** before being hired.
+  - `executive_summary`: High-level phase boundaries, scope risk control, and matched proof tailored to founders or agency PMs.
+  - `surgical_fix`: Pinpoint diagnosis of the bug, audit, or narrow integration plus tight proof and fast turnaround.
+- **Low-Friction Close:** End with 1–2 crisp clarifying questions that trigger a reply or confirm key constraints. Make any Micro-PoC / Loom walkthrough offer optional and only include it when it naturally strengthens the pitch.
 
 ---
 

@@ -13,6 +13,22 @@ TrackType = Literal[
     "other",
 ]
 ModeType = Literal["concise", "detailed", "architecture"]
+LengthChoice = Literal["auto", "concise", "detailed", "architecture"]
+StrategyType = Literal[
+    "auto",
+    "evidence_first",
+    "thinker_architecture",
+    "executive_summary",
+    "surgical_fix",
+]
+ConcreteStrategyType = Literal[
+    "evidence_first",
+    "thinker_architecture",
+    "executive_summary",
+    "surgical_fix",
+]
+OpenerStyleType = Literal["auto", "snappy_hook", "high_level_summary", "direct_evidence"]
+ConcreteOpenerStyleType = Literal["snappy_hook", "high_level_summary", "direct_evidence"]
 StatusType = Literal[
     "shortlisted",
     "prospect",
@@ -67,7 +83,9 @@ class JobInput(BaseModel):
     track: str = "other"
     job_description: str
     screening_questions: list[str] = Field(default_factory=list)
-    mode: ModeType = "detailed"
+    mode: LengthChoice = "auto"
+    strategy: StrategyType = "auto"
+    opener_style: OpenerStyleType = "auto"
 
 
 class JobDeconstruction(BaseModel):
@@ -92,13 +110,41 @@ class JobDeconstruction(BaseModel):
             description="Likely reader profile to calibrate vocabulary depth vs outcome focus.",
         )
     )
+    hiring_objective: ConcreteStrategyType = Field(
+        default="evidence_first",
+        description="Primary hiring objective inferred from the post (evidence_first, thinker_architecture, executive_summary, or surgical_fix).",
+    )
+    recommended_opener: ConcreteOpenerStyleType = Field(
+        default="snappy_hook",
+        description="Best opening style for this post (snappy_hook, high_level_summary, or direct_evidence).",
+    )
+    strategy_rationale: str = Field(
+        default="",
+        description="2-4 sentences explaining why this hiring objective, opener style, and length tier fit this client.",
+    )
+    buying_psychology: str = Field(
+        default="",
+        description="What the client is really buying or afraid of beneath the surface post (e.g., burned by past dev, vague fixed-price scope risk, hunting for proven domain track record, testing systems judgment).",
+    )
+    what_to_emphasize: list[str] = Field(
+        default_factory=list,
+        description="2-3 concrete proof angles, mechanisms, or positioning points from Mahmoud's built work to put front and center.",
+    )
+    what_to_hold_back: list[str] = Field(
+        default_factory=list,
+        description="1-2 things NOT to give away for free (e.g. full schema/blueprint) or positioning traps to avoid on this specific post.",
+    )
+    key_decisions_to_tease: list[str] = Field(
+        default_factory=list,
+        description="2-3 high-level architectural decisions, tradeoffs, or failure modes to surface without giving a free blueprint.",
+    )
     preview_hook_angle: str = Field(
         default="",
-        description="Sharpest <=200-character opening pattern-interrupt bottleneck observation.",
+        description="Sharpest opening angle tailored to recommended_opener.",
     )
     poc_offer: str = Field(
         default="",
-        description="Low-risk micro-PoC offer (e.g. 60-90s Loom walkthrough, Day-1 vertical slice, or architecture sketch).",
+        description="Optional low-risk micro-PoC offer only when it fits naturally.",
     )
     likely_objection: str = Field(
         default="",
@@ -128,10 +174,20 @@ class ScreeningAnswer(BaseModel):
 class ProposalDraft(BaseModel):
     """Structured proposal draft produced by Gemini Stage 2."""
 
-    hook: str = Field(description="First <=200 chars visible in Upwork preview; pattern-interrupt bottleneck hook.")
+    hook: str = Field(
+        description="Opening 1-2 sentences matching the chosen opening style (snappy hook, high-level summary, or direct evidence)."
+    )
+    strategy_used: str = Field(
+        default="",
+        description="Active pitch strategy applied in this draft.",
+    )
+    opener_used: str = Field(
+        default="",
+        description="Active opening style applied in this draft.",
+    )
     poc_angle_used: str = Field(
         default="",
-        description="Short summary of the micro-PoC or Milestone-1 de-risking offer included.",
+        description="Optional short summary of any micro-PoC or Milestone-1 de-risking offer included.",
     )
     requirement_plan: list[RequirementPlanItem] = Field(default_factory=list)
     matched_projects: list[str] = Field(

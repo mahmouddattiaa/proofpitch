@@ -23,6 +23,8 @@ GENERIC_OPENERS: list[re.Pattern[str]] = [
     re.compile(r"\blook no further\b", re.IGNORECASE),
     re.compile(r"\bi am excited to apply\b", re.IGNORECASE),
     re.compile(r"\bi read your job description carefully\b", re.IGNORECASE),
+    re.compile(r"^\s*(?:building|developing|creating)\s+a\s+.{3,80}\s+requires\b", re.IGNORECASE),
+    re.compile(r"\bas a full-stack\s*&\s*mobile software engineer,\s*i recently built\b", re.IGNORECASE),
 ]
 
 AI_CLICHES: list[re.Pattern[str]] = [

@@ -9,7 +9,7 @@
   <!-- Job Input & Mode Form -->
   <form id="job-form" hx-post="/generate" hx-target="#proposal-output" hx-swap="innerHTML" class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 md:p-5 space-y-4">
     <input type="hidden" name="job_id" value="{{ job.id or '' }}" />
-    <input type="hidden" id="mode-input" name="mode" value="{{ job.mode or 'detailed' }}" />
+    <input type="hidden" id="mode-input" name="mode" value="{{ job.mode or 'auto' }}" />
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -74,9 +74,9 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
       <div class="flex flex-wrap items-center gap-1.5">
-        <span class="text-[11px] text-slate-400 mr-1">Depth Mode:</span>
-        {% set active_mode = job.mode or 'detailed' %}
-        {% for mval, mlabel in [("detailed", "PoC & Execution"), ("concise", "Snappy Hook"), ("architecture", "Deep Architecture")] %}
+        <span class="text-[11px] text-slate-400 mr-1">Length:</span>
+        {% set active_mode = job.mode or 'auto' %}
+        {% for mval, mlabel in [("auto", "Auto (Adaptive)"), ("concise", "Short (110-180w)"), ("detailed", "Medium (190-320w)"), ("architecture", "Long (300-460w)")] %}
         <button type="button" data-mode-btn="{{ mval }}" onclick="selectMode('{{ mval }}')"
                 class="px-2.5 py-1.5 text-xs rounded-md border transition-colors {{ 'bg-emerald-600 text-white border-emerald-500' if active_mode == mval else 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500' }}">
           {{ mlabel }}
@@ -86,10 +86,31 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+          <span>Strategy:</span>
+          <select name="strategy" aria-label="Pitch Strategy"
+                  class="px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">
+            <option value="auto" selected>Auto (Match Objective)</option>
+            <option value="evidence_first">Evidence-First</option>
+            <option value="thinker_architecture">Thinker (No Free Blueprint)</option>
+            <option value="executive_summary">High-Level Summary</option>
+            <option value="surgical_fix">Surgical Fix</option>
+          </select>
+        </label>
+        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+          <span>Opener:</span>
+          <select name="opener_style" aria-label="Opening Style"
+                  class="px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">
+            <option value="auto" selected>Auto (Adaptive)</option>
+            <option value="snappy_hook">Snappy Hook</option>
+            <option value="high_level_summary">High-Level Summary</option>
+            <option value="direct_evidence">Direct Evidence</option>
+          </select>
+        </label>
+        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
           <span>Model:</span>
           <select name="model" aria-label="Gemini Model"
                   class="px-2.5 py-1.5 text-xs rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-500">
-            {% for mval, mlabel in (available_models or [("auto", "Auto (Smart Cascade)")]) %}
+            {% for mval, mlabel in (available_models or [("auto", "Auto (3.8 Flash -> Fallback)")]) %}
             <option value="{{ mval }}" {{ 'selected' if (selected_model or 'auto') == mval else '' }}>{{ mlabel }}</option>
             {% endfor %}
           </select>
@@ -97,6 +118,15 @@
         <button type="button" onclick="copyPromptPack(this)"
                 class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
           Copy Prompt Pack
+        </button>
+        <button type="button"
+                hx-post="/suggest-approach"
+                hx-include="#job-form"
+                hx-target="#approach-insight-box"
+                hx-swap="innerHTML"
+                class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-sky-600/90 hover:bg-sky-500 text-white border border-sky-500/60">
+          <span>Suggest Approach</span>
+          <span class="htmx-indicator h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
         </button>
         <button type="submit"
                 class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm">
@@ -106,6 +136,8 @@
       </div>
     </div>
   </form>
+
+  <div id="approach-insight-box"></div>
 
   <!-- Quick Funnel Status Updater for Existing DB Jobs -->
   {% if job.id %}
@@ -149,6 +181,8 @@
       {% set model_used = '' %}
       {% set fallback_used = False %}
       {% set repaired = False %}
+      {% set effective_strategy = (draft.strategy_used if draft else '') or (deconstruction.hiring_objective if deconstruction else '') %}
+      {% set effective_opener = (draft.opener_used if draft else '') or (deconstruction.recommended_opener if deconstruction else '') %}
       {% set deconstruction_json = '' %}
       {% set draft_json = '' %}
       {% set matched_projects_csv = (job.matched_projects_list or [])|join(',') %}

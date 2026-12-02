@@ -39,26 +39,27 @@ PROOF_CHUNKS_PATH = _path_from_env(
 COMPLETE_MD_PATH: Path | None = _optional_path_from_env("COMPLETE_MD_PATH", default=None)
 
 DEFAULT_GEMINI_MODEL = (
-    os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+    os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
 )
 DEFAULT_GEMINI_FALLBACK_MODEL = (
-    os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite").strip() or "gemini-3.1-flash-lite"
+    os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.7-flash").strip() or "gemini-3.7-flash"
 )
 _raw_fallbacks = os.getenv(
     "GEMINI_FALLBACK_MODELS",
-    "gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash",
+    "gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite",
 )
 DEFAULT_GEMINI_FALLBACK_MODELS: list[str] = [
     m.strip() for m in _raw_fallbacks.split(",") if m.strip()
 ]
 
 AVAILABLE_GEMINI_MODELS: list[tuple[str, str]] = [
-    ("auto", "Auto (Smart Cascade)"),
-    ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (Fast & Stable)"),
+    ("auto", "Auto (3.8 Flash -> Fallback)"),
     ("gemini-3.8-flash", "Gemini 3.8 Flash (Best Quality)"),
+    ("gemini-2.5-pro", "Gemini 2.5 Pro (Deep Reasoning)"),
     ("gemini-3.7-flash", "Gemini 3.7 Flash"),
     ("gemini-3.6-flash", "Gemini 3.6 Flash"),
     ("gemini-3.5-flash", "Gemini 3.5 Flash"),
+    ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (Fast)"),
     ("gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite"),
 ]
 ALLOWED_GEMINI_MODEL_IDS: set[str] = {m[0] for m in AVAILABLE_GEMINI_MODELS}

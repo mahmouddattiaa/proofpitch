@@ -102,6 +102,24 @@
         btn.classList.toggle("border-slate-700", !active);
       });
     }
+
+    function applySuggestedApproach(modeVal, strategyVal, openerVal, autoGenerate, buttonEl) {
+      const form = document.getElementById("job-form");
+      if (!form) return;
+      if (modeVal) selectMode(modeVal);
+      const strategySel = form.querySelector('select[name="strategy"]');
+      if (strategySel && strategyVal) strategySel.value = strategyVal;
+      const openerSel = form.querySelector('select[name="opener_style"]');
+      if (openerSel && openerVal) openerSel.value = openerVal;
+      if (buttonEl && !autoGenerate) {
+        const orig = buttonEl.innerText;
+        buttonEl.innerText = "Applied!";
+        setTimeout(() => { buttonEl.innerText = orig; }, 1400);
+      }
+      if (autoGenerate) {
+        form.requestSubmit();
+      }
+    }
   </script>
 </body>
 </html>
